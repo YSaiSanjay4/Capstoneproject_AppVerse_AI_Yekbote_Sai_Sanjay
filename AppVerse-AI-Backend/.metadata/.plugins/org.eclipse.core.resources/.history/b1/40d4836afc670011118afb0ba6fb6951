@@ -1,0 +1,45 @@
+package com.appverse.controller;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.appverse.dto.ReviewDto;
+import com.appverse.service.ReviewService;
+
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/api/reviews")
+@RequiredArgsConstructor
+public class ReviewController {
+
+    private final ReviewService reviewService;
+
+    // 1. ADDING REVIEWS: Only standard Users and Admins can leave reviews
+    @PreAuthorize("hasAnyAuthority('USER', 'ADMIN')")
+    @PostMapping("/{appId}")
+    public ResponseEntity<String> addReview(@PathVariable Long appId, @RequestBody ReviewDto request) {
+        
+        // This triggers your service layer to save the review
+        reviewService.addReview(appId, request);
+        
+        return ResponseEntity.ok("Review successfully posted!");
+    }
+
+    // 2. DELETING REVIEWS: You must be the AUTHOR of the review, OR an ADMIN
+    @PreAuthorize("@reviewSecurity.isReviewOwner(authentication, #reviewId) or hasAuthority('ADMIN')")
+    @DeleteMapping("/{reviewId}")
+    public ResponseEntity<String> deleteReview(@PathVariable Long reviewId) {
+        
+        // This triggers your service layer to delete the review
+        reviewService.deleteReview(reviewId);
+        
+        return ResponseEntity.ok("Review successfully deleted!");
+    }
+}

@@ -1,0 +1,82 @@
+package com.appverse.service;
+
+import com.appverse.dto.ReviewDto;
+import com.appverse.model.App;
+import com.appverse.model.Review;
+import com.appverse.model.User;
+import com.appverse.repository.AppRepository;
+import com.appverse.repository.ReviewRepository;
+import com.appverse.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+
+import org.jspecify.annotations.Nullable;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+
+@Service
+@RequiredArgsConstructor
+public class ReviewServiceImpl implements ReviewService {
+
+    // Injecting our database repositories
+    private final ReviewRepository reviewRepository;
+    private final AppRepository appRepository;
+    private final UserRepository userRepository;
+
+    @Override
+    public void addReview(Long appId, ReviewDto request) {
+        // 1. Get the currently logged-in user's email directly from the active JWT token
+        String currentUserEmail = SecurityContextHolder.getContext().getAuthentication().getName();
+        
+        // Fetch the actual User entity from MySQL
+        User user = userRepository.findByEmail(currentUserEmail)
+                .orElseThrow(() -> new RuntimeException("User not found in database"));
+
+        // 2. Fetch the App they are trying to review
+        App app = appRepository.findById(appId)
+                .orElseThrow(() -> new RuntimeException("App not found with ID: " + appId));
+
+        // 3. Create the new Review entity and map the data
+        Review newReview = new Review();
+        newReview.setComment(request.getComment());
+        newReview.setRating(request.getRating());
+        newReview.setUser(user); // Links the Foreign Key to the User table
+        newReview.setApp(app);   // Links the Foreign Key to the App table
+        newReview.setCreatedAt(LocalDateTime.now());
+
+        // 4. Save to MySQL!
+        reviewRepository.save(newReview);
+    }
+
+    @Override
+    public void deleteReview(Long reviewId) {
+        // 1. Verify the review exists before attempting to delete it
+        if (!reviewRepository.existsById(reviewId)) {
+            throw new RuntimeException("Review not found with ID: " + reviewId);
+        }
+        
+        // 2. Delete it from MySQL!
+        // Note: Our AppSecurityEvaluator already guaranteed that the person 
+        // triggering this method actually owns this review.
+        reviewRepository.deleteById(reviewId);
+    }
+
+    @Override
+    public List<ReviewDto> getReviewsByAppId(Long appId) {
+        // 1. Fetch the raw review entities from the database
+        // (Ensure your ReviewRepository has a List<Review> findByAppId(Long appId) method!)
+        List<Review> rawReviews = reviewRepository.findByAppId(appId);
+
+        // 2. Convert them into ReviewDto objects so we don't expose database secrets
+        return rawReviews.stream().map(review -> {
+            ReviewDto dto = new ReviewDto();
+            dto.setId(review.getId());
+            dto.setAppId(review.getApp().getId());
+            dto.setUserId(review.getUser().getId()); 
+            dto.setRating(review.getRating());
+            dto.setComment(review.getComment());
+            return dto;
+        }).toList(); 
+    }
+}

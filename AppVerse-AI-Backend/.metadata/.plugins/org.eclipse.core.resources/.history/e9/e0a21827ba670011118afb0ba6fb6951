@@ -1,0 +1,83 @@
+package com.appverse.service.ai;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+
+import java.util.List;
+import java.util.Map;
+
+@Service("gemini")
+public class GeminiAiServiceImpl implements AiService {
+
+    @Value("${gemini.api.key}")
+    private String apiKey;
+
+    @Value("${gemini.api.url}")
+    private String apiUrl;
+
+    // RestTemplate acts as our internal browser to make HTTP calls to other servers
+    private final RestTemplate restTemplate = new RestTemplate();
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Override
+    public String analyzeReviewSentiment(String reviewText) {
+        // We give the AI a strict persona and formatting rules
+        String prompt = "You are an App Store Sentiment Analyzer. Read this review and reply with exactly ONE word (POSITIVE, NEGATIVE, or NEUTRAL). Review: " + reviewText;
+        return callGeminiApi(prompt);
+    }
+
+    @Override
+    public String generateAppRecommendations(String userPreferences) {
+        String prompt = "Based on these user preferences, recommend 3 specific categories of apps they might enjoy. Keep it brief. Preferences: " + userPreferences;
+        return callGeminiApi(prompt);
+    }
+    
+    @Override
+    public String getSimilarAppPredictions(String appName, String appDescription) {
+        String prompt = "Act as an App Store AI. An app is named '" + appName + "' with this description: '" + appDescription + "'. Predict 3 similar types of apps or specific existing market competitors that a user might also like. Keep your response brief and formatted as a numbered list.";
+        
+        // We reuse the exact same HTTP connection method we wrote earlier!
+        return callGeminiApi(prompt);
+    }
+
+    // The core engine that talks to Google
+    private String callGeminiApi(String prompt) {
+        try {
+            String fullUrl = apiUrl + apiKey;
+            
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            // Constructing the exact nested JSON structure Google's API requires
+            Map<String, Object> requestBody = Map.of(
+                    "contents", List.of(
+                            Map.of("parts", List.of(
+                                    Map.of("text", prompt)
+                            ))
+                    )
+            );
+
+            HttpEntity<Map<String, Object>> request = new HttpEntity<>(requestBody, headers);
+
+            // 1. Fire the request to Google
+            ResponseEntity<String> response = restTemplate.postForEntity(fullUrl, request, String.class);
+
+            // 2. Parse the JSON response to dig out just the AI's text response
+            JsonNode root = objectMapper.readTree(response.getBody());
+            return root.path("candidates").get(0)
+                       .path("content")
+                       .path("parts").get(0)
+                       .path("text").asText().trim();
+
+        } catch (Exception e) {
+            return "AI Request Failed: " + e.getMessage();
+        }
+    }
+}

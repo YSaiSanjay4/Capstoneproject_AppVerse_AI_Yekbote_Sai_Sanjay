@@ -1,0 +1,5 @@
+package com.appverse.repository;
+
+public interface AppRepository {
+
+}

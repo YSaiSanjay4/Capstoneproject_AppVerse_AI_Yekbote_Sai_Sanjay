@@ -1,0 +1,5 @@
+package com.appverse.config;
+
+public class CorsConfig {
+
+}

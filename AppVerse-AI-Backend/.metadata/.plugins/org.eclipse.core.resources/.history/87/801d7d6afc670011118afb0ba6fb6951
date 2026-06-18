@@ -1,0 +1,11 @@
+package com.appverse.service;
+
+import com.appverse.dto.ReviewDto;
+
+public interface ReviewService {
+    
+    void addReview(Long appId, ReviewDto request);
+    
+    void deleteReview(Long reviewId);
+    
+}

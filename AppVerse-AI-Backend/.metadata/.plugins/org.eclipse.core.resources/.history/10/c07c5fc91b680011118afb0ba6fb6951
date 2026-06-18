@@ -1,0 +1,46 @@
+package com.appverse.controller;
+
+import com.appverse.service.ai.AiService;
+import com.appverse.service.ai.AiServiceFactory;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize; // <-- Required for the velvet ropes!
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/ai")
+@RequiredArgsConstructor
+public class AiController {
+
+    private final AiServiceFactory aiServiceFactory;
+
+    // Internal DTOs for clean JSON requests
+    public record SentimentRequest(String reviewText) {}
+    public record RecommendationRequest(String userPreferences) {}
+    public record SimilarAppRequest(String appName, String appDescription) {}
+    // 1. SENTIMENT ANALYSIS: Locked down to Developers only
+    @PreAuthorize("hasAuthority('DEVELOPER')")
+    @PostMapping("/sentiment")
+    public ResponseEntity<String> analyzeSentiment(@RequestBody SentimentRequest request) {
+        AiService aiService = aiServiceFactory.getAiService();
+        String result = aiService.analyzeReviewSentiment(request.reviewText());
+        return ResponseEntity.ok(result);
+    }
+
+    // 2. RECOMMENDATIONS: Opened up to Users (for shopping), Developers, and Admins
+    @PreAuthorize("hasAnyAuthority('USER', 'DEVELOPER', 'ADMIN')")
+    @PostMapping("/recommend")
+    public ResponseEntity<String> getRecommendations(@RequestBody RecommendationRequest request) {
+        AiService aiService = aiServiceFactory.getAiService();
+        String result = aiService.generateAppRecommendations(request.userPreferences());
+        return ResponseEntity.ok(result);
+    }
+    @PreAuthorize("hasAnyAuthority('USER', 'DEVELOPER', 'ADMIN')")
+    @PostMapping("/predict-similar")
+    public ResponseEntity<String> predictSimilarApps(@RequestBody SimilarAppRequest request) {
+        AiService aiService = aiServiceFactory.getAiService();
+        String result = aiService.getSimilarAppPredictions(request.appName(), request.appDescription());
+        return ResponseEntity.ok(result);
+    }
+    
+}

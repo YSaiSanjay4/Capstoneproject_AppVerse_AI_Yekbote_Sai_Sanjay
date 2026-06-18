@@ -1,0 +1,18 @@
+package com.appverse.service.ai;
+
+import org.springframework.stereotype.Service;
+
+// Notice the different key here
+@Service("openai")
+public class OpenAiServiceImpl implements AiService {
+
+    @Override
+    public String analyzeReviewSentiment(String reviewText) {
+        return "[OPENAI ENGINE] Analysis of: '" + reviewText + "' -> HIGHLY POSITIVE";
+    }
+
+    @Override
+    public String generateAppRecommendations(String userPreferences) {
+        return "[OPENAI ENGINE] Recommendations for: '" + userPreferences + "' -> 1. Pro Camera, 2. Data Visualizer";
+    }
+}

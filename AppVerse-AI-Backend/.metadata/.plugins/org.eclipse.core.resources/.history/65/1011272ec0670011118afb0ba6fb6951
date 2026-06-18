@@ -1,0 +1,5 @@
+package com.appverse.dto;
+
+public class ErrorResponseDto {
+
+}

@@ -1,0 +1,18 @@
+package com.appverse.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class ReviewDto {
+    
+    // The text content of the review
+    private String comment;
+    
+    // A star rating (e.g., 1 to 5)
+    private Integer rating;
+    
+}

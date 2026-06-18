@@ -1,0 +1,11 @@
+# Change port if 8080 is in use
+server.port=8080
+
+# Database Connection (Example for MySQL)
+spring.datasource.url=jdbc:mysql://localhost:3306/appverse_db?useSSL=false&serverTimezone=UTC
+spring.datasource.username=root
+spring.datasource.password=Sanjay@2004
+
+# JPA Properties
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true

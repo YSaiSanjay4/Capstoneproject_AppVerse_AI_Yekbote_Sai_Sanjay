@@ -1,0 +1,18 @@
+package com.appverse.service;
+
+import com.appverse.dto.ReviewDto;
+import org.springframework.stereotype.Service;
+
+@Service
+public class ReviewServiceImpl implements ReviewService {
+
+    @Override
+    public void addReview(Long appId, ReviewDto request) {
+        // TODO: In the next step, we will add the repository code to save the review to MySQL
+    }
+
+    @Override
+    public void deleteReview(Long reviewId) {
+        // TODO: Add repository code to delete from MySQL
+    }
+}

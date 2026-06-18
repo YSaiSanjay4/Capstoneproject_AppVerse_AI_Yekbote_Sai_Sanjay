@@ -1,0 +1,63 @@
+package com.appverse.controller;
+
+import com.appverse.config.JwtUtil;
+import com.appverse.model.Role;
+import com.appverse.model.User;
+import com.appverse.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/auth")
+@RequiredArgsConstructor
+public class AuthController {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
+    private final AuthenticationManager authenticationManager;
+
+    // 1. DTOs for the JSON Payloads
+    public record RegisterRequest(String name, String email, String password, Role role) {}
+    public record LoginRequest(String email, String password) {}
+    public record AuthResponse(String token) {}
+
+    // 2. Registration Endpoint
+    @PostMapping("/register")
+    public ResponseEntity<AuthResponse> register(@RequestBody RegisterRequest request) {
+        
+        // Build the new user and encrypt their password BEFORE saving
+        User user = new User();
+        user.setUsername(request.name());
+        user.setEmail(request.email());
+        user.setPassword(passwordEncoder.encode(request.password()));
+        user.setRole(request.role());
+
+        userRepository.save(user);
+
+        // Generate the JWT token and return it
+        String jwtToken = jwtUtil.generateToken(user);
+        return ResponseEntity.ok(new AuthResponse(jwtToken));
+    }
+
+    // 3. Login Endpoint
+    @PostMapping("/login")
+    public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest request) {
+        
+        // This physically checks the database to ensure the password is correct
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(request.email(), request.password())
+        );
+
+        // If the above line doesn't throw an exception, the user is valid
+        User user = userRepository.findByEmail(request.email()).orElseThrow();
+        
+        // Generate a fresh token
+        String jwtToken = jwtUtil.generateToken(user);
+        return ResponseEntity.ok(new AuthResponse(jwtToken));
+    }
+}

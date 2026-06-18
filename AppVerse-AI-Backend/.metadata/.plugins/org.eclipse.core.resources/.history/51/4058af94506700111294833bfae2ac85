@@ -1,0 +1,20 @@
+package com.appverse.service.ai;
+
+import org.springframework.stereotype.Service;
+
+// The string inside the @Service annotation is the "Key" our Factory will use to find this specific class
+@Service("gemini")
+public class GeminiAiServiceImpl implements AiService {
+
+    @Override
+    public String analyzeReviewSentiment(String reviewText) {
+        // In the final phase, we will place the RestTemplate HTTP call to Google's API here.
+        // For now, we return a simulated response to test the routing.
+        return "[GEMINI ENGINE] Analysis of: '" + reviewText + "' -> POSITIVE";
+    }
+
+    @Override
+    public String generateAppRecommendations(String userPreferences) {
+        return "[GEMINI ENGINE] Recommendations for: '" + userPreferences + "' -> 1. AI Upscaler, 2. Smart Notes";
+    }
+}

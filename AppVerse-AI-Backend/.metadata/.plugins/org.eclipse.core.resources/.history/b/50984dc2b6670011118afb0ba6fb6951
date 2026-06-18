@@ -1,0 +1,41 @@
+package com.appverse.controller;
+
+import com.appverse.service.ai.AiService;
+import com.appverse.service.ai.AiServiceFactory;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/ai")
+@RequiredArgsConstructor
+public class AiController {
+
+    private final AiServiceFactory aiServiceFactory;
+
+    // Internal DTOs for clean JSON requests
+    public record SentimentRequest(String reviewText) {}
+    public record RecommendationRequest(String userPreferences) {}
+
+    @PostMapping("/sentiment")
+    public ResponseEntity<String> analyzeSentiment(@RequestBody SentimentRequest request) {
+        // 1. Ask the factory for the active AI (Gemini or OpenAI)
+        AiService aiService = aiServiceFactory.getAiService();
+        
+        // 2. Call the interface method
+        String result = aiService.analyzeReviewSentiment(request.reviewText());
+        
+        return ResponseEntity.ok(result);
+    }
+
+    @PostMapping("/recommend")
+    public ResponseEntity<String> getRecommendations(@RequestBody RecommendationRequest request) {
+        // 1. Ask the factory for the active AI
+        AiService aiService = aiServiceFactory.getAiService();
+        
+        // 2. Call the interface method
+        String result = aiService.generateAppRecommendations(request.userPreferences());
+        
+        return ResponseEntity.ok(result);
+    }
+}
